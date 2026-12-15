@@ -96,6 +96,9 @@ body.full .legend,body.full .todo,body.full .note{display:none}
 .cbar label{display:inline-flex;align-items:center;gap:6px}
 .cbar input{width:46px;font:inherit;padding:3px 6px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--ink);text-align:right}
 .cbar .hint{color:var(--ink-3);margin-left:auto}
+.cbar .sl{margin-left:12px}
+.cbar .sl input[type=range]{width:150px;accent-color:var(--brand);padding:0;border:0;background:none}
+.cbar #sepv{min-width:38px;color:var(--ink-3);font-variant-numeric:tabular-nums}
 .xaxis{position:sticky;top:var(--toph,61px);z-index:4;height:44px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
 .xaxis .xm{position:absolute;top:5px;font-weight:600;font-size:12px;transform:translateX(-50%);white-space:nowrap}
 .xaxis .xw{position:absolute;top:24px;font-size:10.5px;color:var(--ink-3);transform:translateX(-50%)}
@@ -156,6 +159,7 @@ body.full .legend,body.full .todo,body.full .note{display:none}
       <label>activités de pôle <input type="number" min="0" max="40" step="1" id="h-pole"> h</label>
       <label>cours et conférences PF <input type="number" min="0" max="40" step="1" id="h-cours"> h</label>
       <span class="hint">Survoler une tête ou une courbe pour voir le détail</span>
+      <label class="sl" title="Écart entre deux personnes à égalité">Espacement <input type="range" min="0" max="60" step="1" id="h-sep"> <span id="sepv"></span></label>
     </div>
     <div class="xaxis" id="xaxis"></div>
     <div class="plot" id="plot"></div>
@@ -377,6 +381,19 @@ function split(id, w){  // détail des heures d'une personne pour la semaine qui
   return {rows, tot: rows.reduce((s, r) => s + r.h, 0)};
 }
 
+// espacement entre deux personnes à égalité (curseur, gardé dans le navigateur)
+let SEPV = 26;
+try { const v = +localStorage.getItem('pf-gantt-espacement'); if (localStorage.getItem('pf-gantt-espacement') !== null && v >= 0) SEPV = v; } catch (e) {}
+{
+  const el = document.getElementById('h-sep'), lab = document.getElementById('sepv');
+  el.value = SEPV; lab.textContent = SEPV + ' px';
+  el.addEventListener('input', () => {
+    SEPV = +el.value; lab.textContent = SEPV + ' px';
+    try { localStorage.setItem('pf-gantt-espacement', SEPV); } catch (e) {}
+    renderChart();
+  });
+}
+
 const pop = document.getElementById('pop');
 const fw = w => `${w.getDate() === 1 ? '1er' : w.getDate()} ${MOIS[w.getMonth()]}`;
 let CH = null;   // état du dernier rendu
@@ -441,7 +458,7 @@ function renderChart(){
   const UNIT = 5;   // écart habituel entre deux niveaux d'heures
 
   // chaque semaine, les personnes à égalité s'écartent autour de la vraie valeur (même ordre partout)
-  const HEAD = 30, STEP = 19, TOP = 40, BOT = 34, RIGHT = 40, YAX = 52, SEP = 26, SPREAD = 0.85;
+  const HEAD = 30, STEP = 19, TOP = 40, BOT = 34, RIGHT = 40, YAX = 52, SEP = SEPV, SPREAD = 0.85;
   // Places stables : qui garde les mêmes heures d'une semaine à l'autre garde sa place (ligne plate) ;
   // seuls les arrivants dans un groupe prennent les places libres les plus proches du centre.
   const slot = Object.fromEntries(ids.map(id => [id, []]));
