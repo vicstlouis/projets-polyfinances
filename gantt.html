@@ -183,7 +183,7 @@ const GROUPS = [
 // start 'avant' = déjà commencé ; end null = toute la session.
 const PLAN = {
   pmwcy7ee1z6cz6:{g:'mandats', start:'2027-01-15', end:'2027-03-26', n:'Mandat FTQ'},
-  pmwcy79zoi98u1:{g:'mandats', start:'avant',      end:'2027-03-26', n:'Mandat FinMTL'},
+  pmwcy79zoi98u1:{g:'mandats', start:'avant',      end:'2027-03-26', n:'Mandat FinMTL', workEnd:'2027-01-20'},   // travail fini le 20 janv., fin du mandat fin mars
   pmwcy6bnn79l1t:{g:'mandats', start:'2027-01-15', end:'2027-04-16', n:'Mandat FCNQ'},
   pmwcy7rtnszn33:{g:'mandats', start:'2027-01-15', end:'2027-04-16', n:'Mandat Sanimax'},
   pmwcyarry565wv:{g:'mandats', start:'2027-01-15', end:'2027-04-16', n:'Mandat A&A'},
@@ -194,8 +194,8 @@ const PLAN = {
   pmwczmr1169njj:{g:'mission',                     end:'2027-05-06', n:'Logistique Mission'},
   pmwczwnq9rvvav:{g:'events',                      end:'2027-02-05', n:'Simulation boursière'},
   pmwcy65996kp3a:{g:'events',                      end:'2027-02-05', n:'Semaine PolyFinances'},
-  pmwd1g5cqc9iox:{g:'events',                      end:'2027-04-02', n:'15e anniversaire'},
-  pmwd1kbrz97giz:{g:'events',                      end:null,         n:'Rayonnement à Poly'},
+  pmwd1g5cqc9iox:{g:'events',                      end:'2027-04-02', n:'15e anniversaire', h:2, rush:{days:30, h:5}},   // 5 h/sem. les 30 derniers jours
+  pmwd1kbrz97giz:{g:'events',                      end:null,         n:'Rayonnement à Poly', h:2},
   pmwdmusvdbgtdj:{g:'dev',     start:'2027-01-11', end:'2027-01-22', n:'Recrutement apprentis H27'},
   pmwib0bga3mcii:{g:'dev',                         end:'2027-03-01', n:'Étude de faisabilité Fonds VC'},
   pmwd1c6zyvlgni:{g:'dev',                         end:null,         n:'PolyFinances AI Lab'}
@@ -221,7 +221,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':
 const nm = ids => ids.map(i => NAMES[i] || i);
 const size = p => p.team.chef.length + p.team.del.length + p.team.mem.length;
 const endKey = p => p.end ? +d(p.end) : Infinity;
-const range = p => `${p.start === 'avant' ? 'déjà commencé' : fd(p.start || START)} → ${p.end ? fd(p.end) : 'toute la session'}`;
+const range = p => `${p.start === 'avant' ? 'déjà commencé' : fd(p.start || START)} → ${p.end ? fd(p.end) : 'toute la session'}${p.workEnd ? ` · travail jusqu'au ${fd(p.workEnd)}` : ''}`;
 const weeks = p => p.end && p.start !== 'avant' ? Math.round((+d(p.end) + DAY - d(p.start || START)) / (7 * DAY)) : null;
 const gcol = g => `var(${GROUPS.find(x => x.id === g).c})`;
 function inkOn(cssVar){  // texte lisible sur la couleur de la barre
@@ -230,7 +230,7 @@ function inkOn(cssVar){  // texte lisible sur la couleur de la barre
   return (.2126 * c[0] + .7152 * c[1] + .0722 * c[2]) > .25 ? '#22171A' : '#FFFFFF';
 }
 
-let P = [], TODO = [];
+let P = [], TODO = [], lastSig = '';
 
 document.getElementById('legend').innerHTML = GROUPS.map(g => `<span><i class="sw" style="background:var(${g.c})"></i>${g.label}</span>`).join('');
 
@@ -268,6 +268,7 @@ function render(){
         <div class="lab"><span class="n">${esc(p.n)}</span><span class="m">${esc(who)}${size(p) > 1 ? ' · ' + size(p) + ' pers.' : ''}</span></div>
         <div class="trk">${AX.gl}
           <i class="bar${p.end ? '' : ' cont'}${pre ? ' pre' : ''}" style="left:${a}%;width:${b - a}%;background:${fill}"></i>
+          ${p.workEnd ? `<i class="bar" style="left:${pct(+d(p.workEnd) + DAY)}%;width:${b - pct(+d(p.workEnd) + DAY)}%;background:var(--surface);opacity:.7;border-radius:0 4px 4px 0"></i>` : ''}
           ${p.end ? `<span class="end${inside ? ' in' : ''}" style="left:${b}%;${inside ? 'color:' + ink : ''}">${fd(p.end)}</span>`
                   : `<span class="end start" style="left:${a}%;color:${ink}">toute la session</span>`}
         </div></div>`;
@@ -280,7 +281,7 @@ function render(){
     all.map(p => `<tr><td><i class="sw" style="background:${gcol(p.g)};margin-right:8px"></i>${esc(p.n)}</td>
       <td>${GROUPS.find(g => g.id === p.g).label}</td>
       <td class="f">${p.start === 'avant' ? 'Déjà commencé' : fd(p.start || START)}</td>
-      <td class="f">${p.end ? fd(p.end) : 'Toute la session'}</td>
+      <td class="f">${p.end ? fd(p.end) : 'Toute la session'}${p.workEnd ? ` (travail jusqu'au ${fd(p.workEnd)})` : ''}</td>
       <td>${esc(nm(p.team.chef).join(', ') || 'À former')}</td><td>${esc(nm(p.team.del).join(', '))}</td><td>${esc(nm(p.team.mem).join(', '))}</td></tr>`).join('') +
     `</tbody></table>`;
 
@@ -362,7 +363,8 @@ const inTeam = (p, id) => p.team.chef.includes(id) || p.team.del.includes(id) ||
 function split(id, w){  // détail des heures d'une personne pour la semaine qui commence le lundi w
   const a = +w, b = a + 6 * DAY;
   const rows = [{l:'Pôle ' + POLE[id], h:HRS.pole + (POLE_PLUS[id] || 0)}, {l:'Cours et conférences PF', h:HRS.cours}];
-  for (const p of P) if (inTeam(p, id) && pStart(p) <= b && pEnd(p) >= a) rows.push({l:p.n, h:p.h ?? HRS.proj});
+  for (const p of P) if (inTeam(p, id) && pStart(p) <= b && (p.workEnd ? +d(p.workEnd) : pEnd(p)) >= a)
+    rows.push({l:p.n, h:p.rush && b >= pEnd(p) - p.rush.days * DAY ? p.rush.h : (p.h ?? HRS.proj)});
   return {rows, tot: rows.reduce((s, r) => s + r.h, 0)};
 }
 
@@ -391,7 +393,7 @@ function focusOn(id, wi){
   plot.querySelectorAll('.ln').forEach(l => l.classList.toggle('on', l.dataset.p === id));
   plot.querySelectorAll('.hd').forEach(h => h.classList.toggle('on', h.dataset.p === id));
   const dot = plot.querySelector('.dot');
-  dot.setAttribute('cx', CH.x(wi) + CH.dx / 2); dot.setAttribute('cy', CH.y(CH.S[id][wi]) + CH.off[id]); dot.style.display = '';
+  dot.setAttribute('cx', CH.x(wi) + CH.dx / 2); dot.setAttribute('cy', CH.y(CH.S[id][wi]) + CH.off[id][wi]); dot.style.display = '';
 }
 function hidePop(){
   pop.style.opacity = 0;
@@ -426,20 +428,28 @@ function renderChart(){
   const ids = Object.keys(NAMES).sort((a, b) => ORDRE.indexOf(POLE[a]) - ORDRE.indexOf(POLE[b]) || NAMES[a].localeCompare(NAMES[b]));
   const W = weekList();
   const S = Object.fromEntries(ids.map(id => [id, W.map(w => split(id, w).tot)]));
-  const vals = [...new Set(ids.flatMap(id => S[id]))].sort((a, b) => a - b);
-  let gap = Infinity;
-  for (let i = 1; i < vals.length; i++) gap = Math.min(gap, vals[i] - vals[i - 1]);
-  if (!isFinite(gap) || gap <= 0) gap = 5;
-  const lo = Math.max(0, vals[0] - gap * 0.6), hi = vals[vals.length - 1] + gap * 0.6;
+  const all = ids.flatMap(id => S[id]), vmin = Math.min(...all), vmax = Math.max(...all);
+  const UNIT = 5;   // écart habituel entre deux niveaux d'heures
 
-  const HEAD = 30, STEP = 19, TOP = 40, BOT = 34, RIGHT = 40, YAX = 52, MIN_SEP = 7, SPREAD = 0.8;
-  // toute la hauteur de l'écran, et au moins MIN_SEP px entre deux courbes voisines
+  // chaque semaine, les personnes à égalité s'écartent autour de la vraie valeur (même ordre partout)
+  const HEAD = 30, STEP = 19, TOP = 40, BOT = 34, RIGHT = 40, YAX = 52, SEP = 13, SPREAD = 0.85;
+  const off = Object.fromEntries(ids.map(id => [id, []]));
+  let crowd = 1;
+  W.forEach((_, i) => {
+    const grp = {};
+    for (const id of ids) (grp[S[id][i]] ??= []).push(id);
+    for (const gp of Object.values(grp)) {
+      crowd = Math.max(crowd, gp.length);
+      gp.forEach((id, k) => off[id][i] = (k - (gp.length - 1) / 2) * SEP);
+    }
+  });
+  // le plus gros groupe tient dans SPREAD × UNIT heures ; sinon toute la hauteur de l'écran
+  const lo = Math.max(0, vmin - UNIT * 0.6), hi = vmax + UNIT * 0.6;
   const avail = innerHeight - document.querySelector('.top').offsetHeight - 44;
-  const PX_H = Math.max((avail - TOP - BOT) / (hi - lo), MIN_SEP * (ids.length - 1) / (SPREAD * gap));
+  const PX_H = Math.max((avail - TOP - BOT) / (hi - lo), (crowd - 1) * SEP / (SPREAD * UNIT));
   const y = h => TOP + (hi - h) * PX_H;
   const height = Math.round(TOP + (hi - lo) * PX_H + BOT);
-  const sep = SPREAD * gap * PX_H / (ids.length - 1);
-  const off = Object.fromEntries(ids.map((id, i) => [id, (i - (ids.length - 1) / 2) * sep]));
+  const sep = SEP;
 
   // têtes au même total cette semaine : en rang à gauche de « cette semaine », chacune au départ de sa courbe
   const rowsAt = {};
@@ -463,10 +473,10 @@ function renderChart(){
   document.getElementById('xaxis').innerHTML = xa;
 
   let g = '';
-  // une bande par niveau d'heures : toutes les courbes d'une bande valent ce niveau
-  for (let h = vals[0], k = 0; h <= vals[vals.length - 1] + 1e-9; h += gap, k++) {
-    const t = y(h + gap / 2), b = y(h - gap / 2);
-    g += `<rect class="band${k % 2 ? ' alt' : ''}" x="${YAX}" y="${t}" width="${width - RIGHT / 2 - YAX}" height="${b - t}"/><text class="yl" x="${YAX - 8}" y="${y(h)}">${+h.toFixed(1)} h</text>`;
+  // une ligne toutes les 5 h ; chaque courbe est centrée sur sa vraie valeur
+  for (let h = Math.ceil(lo / UNIT) * UNIT; h <= hi; h += UNIT) {
+    if ((h / UNIT) % 2) g += `<rect class="band alt" x="${YAX}" y="${y(h + UNIT)}" width="${width - RIGHT / 2 - YAX}" height="${y(h) - y(h + UNIT)}"/>`;
+    g += `<line class="gy" x1="${YAX}" x2="${width - RIGHT / 2}" y1="${y(h)}" y2="${y(h)}"/><text class="yl" x="${YAX - 8}" y="${y(h)}">${h} h</text>`;
   }
   const yb = y(lo);
   W.forEach((w, i) => { if (i && w.getDate() <= 7) g += `<line class="gx" x1="${x(i)}" x2="${x(i)}" y1="${TOP - 10}" y2="${yb}"/>`; });
@@ -475,7 +485,7 @@ function renderChart(){
   let ln = '', hit = '';
   const hw = Math.max(4, Math.min(12, sep)).toFixed(1);
   for (const id of ids) {
-    const v = S[id], Y = i => y(v[i]) + off[id];
+    const v = S[id], Y = i => y(v[i]) + off[id][i];
     const pts = [[hx[id], Y(0)], [x0, Y(0)], ...v.map((_, i) => [x(i) + dx / 2, Y(i)]), [x(W.length), Y(v.length - 1)]];
     const dd = smooth(pts);
     ln += `<path class="ln" data-p="${id}" d="${dd}"/>`;
@@ -483,7 +493,7 @@ function renderChart(){
   }
   let heads = '';
   for (const row of Object.values(rowsAt)) row.forEach((id, k) => {
-    heads += `<span class="hd ph-${id}" data-p="${id}" style="left:${hx[id]}px;top:${y(S[id][0]) + off[id]}px;z-index:${10 + k}" aria-label="${esc(NAMES[id])}"></span>`;
+    heads += `<span class="hd ph-${id}" data-p="${id}" style="left:${hx[id]}px;top:${y(S[id][0]) + off[id][0]}px;z-index:${10 + k}" aria-label="${esc(NAMES[id])}"></span>`;
   });
   const plot = document.getElementById('plot');
   plot.style.height = height + 'px';
@@ -528,6 +538,9 @@ async function load(){
       fetch(`${SB_URL}/rest/v1/projets?select=id,name,season`, H).then(r => { if (!r.ok) throw r.status; return r.json(); }),
       fetch(`${SB_URL}/rest/v1/affectations?select=projet,personne,r,o`, H).then(r => { if (!r.ok) throw r.status; return r.json(); })
     ]);
+    const sig = JSON.stringify([pr, af]);
+    if (sig === lastSig) { sync('on', 'En direct'); return; }   // rien n'a changé : pas de redessin
+    lastSig = sig;
     const team = id => {
       const a = af.filter(x => x.projet === id).sort((x, y) => x.o - y.o);
       return {chef: a.filter(x => x.r === 'chef').map(x => x.personne), del: a.filter(x => x.r === 'del').map(x => x.personne), mem: a.filter(x => x.r === 'mem').map(x => x.personne)};
