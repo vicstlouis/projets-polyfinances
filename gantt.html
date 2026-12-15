@@ -441,7 +441,7 @@ function renderChart(){
   const UNIT = 5;   // écart habituel entre deux niveaux d'heures
 
   // chaque semaine, les personnes à égalité s'écartent autour de la vraie valeur (même ordre partout)
-  const HEAD = 30, STEP = 19, TOP = 40, BOT = 34, RIGHT = 40, YAX = 52, SEP = 13, SPREAD = 0.85;
+  const HEAD = 30, STEP = 19, TOP = 40, BOT = 34, RIGHT = 40, YAX = 52, SEP = 26, SPREAD = 0.85;
   // Places stables : qui garde les mêmes heures d'une semaine à l'autre garde sa place (ligne plate) ;
   // seuls les arrivants dans un groupe prennent les places libres les plus proches du centre.
   const slot = Object.fromEntries(ids.map(id => [id, []]));
@@ -465,10 +465,14 @@ function renderChart(){
     for (const id of ids) maxAbs = Math.max(maxAbs, Math.abs(slot[id][i]));
   });
   const off = Object.fromEntries(ids.map(id => [id, slot[id].map(k => k * SEP)]));
+  const off_ = (id, i) => off[id][i];
   // le faisceau le plus large tient dans SPREAD × UNIT heures ; sinon toute la hauteur de l'écran
-  const lo = Math.max(0, vmin - UNIT * 0.6), hi = vmax + UNIT * 0.6;
   const avail = innerHeight - document.querySelector('.top').offsetHeight - 44;
-  const PX_H = Math.max((avail - TOP - BOT) / (hi - lo), 2 * maxAbs * SEP / (SPREAD * UNIT));
+  const PX_H = Math.max((avail - TOP - BOT) / (vmax - vmin + UNIT * 1.2), 2 * maxAbs * SEP / (SPREAD * UNIT));
+  // cadre ajusté aux courbes réelles (valeur + écart), sans vide en haut ni en bas
+  const shown = ids.flatMap(id => S[id].map((v, i) => v - off_(id, i) / PX_H));
+  const PAD = 28 / PX_H;
+  const lo = Math.max(0, Math.min(...shown) - PAD), hi = Math.max(...shown) + PAD;
   const y = h => TOP + (hi - h) * PX_H;
   const height = Math.round(TOP + (hi - lo) * PX_H + BOT);
   const sep = SEP;
