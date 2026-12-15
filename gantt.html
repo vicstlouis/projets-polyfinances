@@ -89,6 +89,42 @@ table{width:100%;border-collapse:collapse}
 th,td{text-align:left;padding:9px 16px;border-bottom:1px solid var(--line);vertical-align:top}
 th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3);font-weight:600}
 td.f{white-space:nowrap;font-variant-numeric:tabular-nums}
+/* ---------- vue Charge ---------- */
+body.full .wrap{max-width:none;padding:0}
+body.full .legend,body.full .todo,body.full .note{display:none}
+.cbar{display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap;padding:12px 20px;color:var(--ink-2);font-size:12px}
+.cbar label{display:inline-flex;align-items:center;gap:6px}
+.cbar input{width:46px;font:inherit;padding:3px 6px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--ink);text-align:right}
+.cbar .hint{color:var(--ink-3);margin-left:auto}
+.xaxis{position:sticky;top:var(--toph,61px);z-index:4;height:44px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.xaxis .xm{position:absolute;top:5px;font-weight:600;font-size:12px;transform:translateX(-50%);white-space:nowrap}
+.xaxis .xw{position:absolute;top:24px;font-size:10.5px;color:var(--ink-3);transform:translateX(-50%)}
+.xaxis .xw.now{color:var(--gold);font-weight:600}
+.plot{position:relative}
+.plot svg{display:block;overflow:visible}
+.plot .gy{stroke:var(--line);stroke-width:1}
+.plot .gy.z{stroke:var(--line-2)}
+.plot .gx{stroke:var(--line);stroke-width:1;stroke-dasharray:2 4}
+.plot .gnow{stroke:var(--gold);stroke-width:1.5;stroke-dasharray:4 4;opacity:.7}
+.plot .nowl{font-size:11px;font-weight:600;fill:var(--gold)}
+.plot .yl{font-size:10.5px;fill:var(--ink-3);text-anchor:end;dominant-baseline:middle;font-variant-numeric:tabular-nums}
+.plot .ln{fill:none;stroke:var(--ink-3);stroke-width:1.6;opacity:.55;stroke-linejoin:round;stroke-linecap:round;transition:opacity .12s}
+.plot.focus .ln{opacity:.1}
+.plot .ln.on{stroke:var(--g1);stroke-width:3;opacity:1}
+.plot .hit{fill:none;stroke:transparent;stroke-width:12;cursor:crosshair}
+.plot .dot{fill:var(--g1);stroke:var(--surface);stroke-width:2}
+.hd{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background-size:cover;background-position:center;background-color:var(--surface-2);
+    box-shadow:0 0 0 2px var(--surface),0 0 0 3.5px var(--ink-3);cursor:pointer;transition:transform .1s}
+.hd:hover,.hd.on{transform:scale(1.3);z-index:60!important;box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--gold)}
+.plot.focus .hd:not(.on){opacity:.45}
+#pop{position:fixed;z-index:20;pointer-events:none;opacity:0;transition:opacity .08s;background:rgba(0,0,0,.78);
+     backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#fff;border-radius:12px;padding:12px 14px;min-width:240px;font-size:12.5px}
+#pop .t{font-weight:600;font-size:14px}
+#pop .s{color:rgba(255,255,255,.65);font-size:11.5px;margin-bottom:8px}
+#pop .r{display:flex;justify-content:space-between;gap:16px;padding:2px 0}
+#pop .r span:last-child{font-variant-numeric:tabular-nums}
+#pop .tot{border-top:1px solid rgba(255,255,255,.25);margin-top:6px;padding-top:6px;font-weight:600}
+#pop .pk{color:rgba(255,255,255,.65);font-size:11.5px;margin-top:6px}
 [hidden]{display:none!important}
 @media print{@page{size:landscape;margin:10mm} body{background:#fff} .top{position:static} .tabs,.btn{display:none} .wrap{max-width:none;padding:0}}
 </style>
@@ -102,6 +138,7 @@ td.f{white-space:nowrap;font-variant-numeric:tabular-nums}
   <nav class="tabs" role="tablist">
     <button class="tab" role="tab" id="t-gantt" aria-selected="true">Gantt</button>
     <button class="tab" role="tab" id="t-table" aria-selected="false">Tableau</button>
+    <button class="tab" role="tab" id="t-chart" aria-selected="false">Charge</button>
   </nav>
   <a class="btn" href="./"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>Répartition</a>
 </header>
@@ -110,11 +147,24 @@ td.f{white-space:nowrap;font-variant-numeric:tabular-nums}
   <div class="legend" id="legend"></div>
   <div class="card" id="gantt"><div class="grid" id="g"></div></div>
   <div class="card" id="table" hidden></div>
+  <div id="chart" hidden>
+    <div class="cbar">
+      <span>Heures par semaine :</span>
+      <label>par projet <input type="number" min="0" max="40" step="1" id="h-proj"> h</label>
+      <label>activités de pôle <input type="number" min="0" max="40" step="1" id="h-pole"> h</label>
+      <label>cours et conférences PF <input type="number" min="0" max="40" step="1" id="h-cours"> h</label>
+      <span class="hint">Survoler une tête ou une courbe pour voir le détail</span>
+    </div>
+    <div class="xaxis" id="xaxis"></div>
+    <div class="plot" id="plot"></div>
+  </div>
   <div class="todo" id="todo"></div>
   <div class="note" id="note"></div>
 </div>
 <div id="tip" role="tooltip"></div>
+<div id="pop" role="tooltip"></div>
 
+<script src="photos.js"></script>
 <script>
 const SB_URL = 'https://sdgwfiwuqxsuzrpmctfr.supabase.co', SB_KEY = 'sb_publishable_FW06Xp7T1dUQCOyiVu0gwA__GXUB_r3';
 const START = '2027-01-04', END = '2027-05-09';
@@ -262,12 +312,178 @@ G.addEventListener('mousemove', e => {
 G.addEventListener('mouseleave', hide);
 
 // onglets
-const tg = document.getElementById('t-gantt'), tt = document.getElementById('t-table');
-function view(table){
-  document.getElementById('gantt').hidden = table; document.getElementById('table').hidden = !table;
-  tg.setAttribute('aria-selected', !table); tt.setAttribute('aria-selected', table);
+const VIEWS = ['gantt', 'table', 'chart'];
+let cur = 'gantt';
+function view(v){
+  cur = v;
+  for (const k of VIEWS) {
+    document.getElementById(k).hidden = k !== v;
+    document.getElementById('t-' + k).setAttribute('aria-selected', k === v);
+  }
+  document.body.classList.toggle('full', v === 'chart');
+  hide(); hidePop();
+  if (v === 'chart') { needScroll = true; renderChart(); }
+  try { localStorage.setItem('pf-gantt-vue', v); } catch (e) {}
 }
-tg.onclick = () => view(false); tt.onclick = () => view(true);
+VIEWS.forEach(k => document.getElementById('t-' + k).onclick = () => view(k));
+
+// ---------- vue Charge : heures par semaine et par personne ----------
+const POLE = {maude:'Financement', lounis:'Financement', christophe:'Financement', samai:'Financement',
+  karl:'Logiciel', alexandre:'Logiciel', yanis:'Logiciel', massil:'Logiciel',
+  chrism:'Communication et affaires', emilie:'Communication et affaires', jad:'Communication et affaires',
+  kenji:'Investissement', maelie:'Investissement', samy:'Investissement',
+  chrisf:'Logistique', rhea:'Logistique', dina:'Logistique', laurent:'Mandats', lamisse:'Mandats',
+  ines:'Relations académiques', victor:'Coordination'};
+const HKEY = 'pf-gantt-heures';
+let HRS = {proj:5, pole:5, cours:5};
+try { HRS = {...HRS, ...JSON.parse(localStorage.getItem(HKEY) || '{}')}; } catch (e) {}
+for (const k of ['proj', 'pole', 'cours']) {
+  const el = document.getElementById('h-' + k);
+  el.value = HRS[k];
+  el.addEventListener('input', () => {
+    const v = Math.max(0, Math.min(40, +el.value || 0)); HRS[k] = v;
+    try { localStorage.setItem(HKEY, JSON.stringify(HRS)); } catch (e) {}
+    renderChart();
+  });
+}
+
+const monday = t => { const x = new Date(t); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return x; };
+function weekList(){
+  const out = [], last = +d(END);
+  for (let t = +monday(Date.now()); t <= last; t += 7 * DAY) out.push(new Date(t));
+  return out.length ? out : [monday(+d(END))];
+}
+const pStart = p => p.start === 'avant' ? -Infinity : +d(p.start || START);
+const pEnd = p => p.end ? +d(p.end) : +d(END);
+const inTeam = (p, id) => p.team.chef.includes(id) || p.team.del.includes(id) || p.team.mem.includes(id);
+function split(id, w){  // détail des heures d'une personne pour la semaine qui commence le lundi w
+  const a = +w, b = a + 6 * DAY;
+  const rows = [{l:'Pôle ' + POLE[id], h:HRS.pole}, {l:'Cours et conférences PF', h:HRS.cours}];
+  for (const p of P) if (inTeam(p, id) && pStart(p) <= b && pEnd(p) >= a) rows.push({l:p.n, h:p.h ?? HRS.proj});
+  return {rows, tot: rows.reduce((s, r) => s + r.h, 0)};
+}
+
+const pop = document.getElementById('pop');
+const fw = w => `${w.getDate() === 1 ? '1er' : w.getDate()} ${MOIS[w.getMonth()]}`;
+let CH = null;   // état du dernier rendu
+let needScroll = false, LOADED = false;
+function showPop(id, wi, e){
+  const w = CH.W[wi], s = split(id, w);
+  const pk = CH.S[id].reduce((m, v, i) => v > m.v ? {v, i} : m, {v:-1, i:0});
+  pop.innerHTML = `<div class="t">${esc(NAMES[id])}</div><div class="s">${wi === 0 ? 'Cette semaine' : 'Semaine du ' + fw(w)}</div>` +
+    s.rows.map(r => `<div class="r"><span>${esc(r.l)}</span><span>${r.h} h</span></div>`).join('') +
+    `<div class="r tot"><span>Total</span><span>${s.tot} h / sem.</span></div>` +
+    `<div class="pk">Pic : ${pk.v} h, semaine du ${fw(CH.W[pk.i])}</div>`;
+  pop.style.opacity = 1;
+  const r = pop.getBoundingClientRect();
+  let x = e.clientX + 16, y = e.clientY + 16;
+  if (x + r.width > innerWidth - 8) x = e.clientX - r.width - 16;
+  if (y + r.height > innerHeight - 8) y = e.clientY - r.height - 16;
+  pop.style.left = x + 'px'; pop.style.top = y + 'px';
+  focusOn(id, wi);
+}
+function focusOn(id, wi){
+  const plot = document.getElementById('plot');
+  plot.classList.add('focus');
+  plot.querySelectorAll('.ln').forEach(l => l.classList.toggle('on', l.dataset.p === id));
+  plot.querySelectorAll('.hd').forEach(h => h.classList.toggle('on', h.dataset.p === id));
+  const dot = plot.querySelector('.dot');
+  dot.setAttribute('cx', wi === 0 ? CH.x(0) : CH.x(wi) + CH.dx / 2); dot.setAttribute('cy', CH.y(CH.S[id][wi]) + CH.off[id]); dot.style.display = '';
+}
+function hidePop(){
+  pop.style.opacity = 0;
+  const plot = document.getElementById('plot');
+  if (!plot) return;
+  plot.classList.remove('focus');
+  plot.querySelectorAll('.on').forEach(x => x.classList.remove('on'));
+  const dot = plot.querySelector('.dot'); if (dot) dot.style.display = 'none';
+}
+
+function renderChart(){
+  if (cur !== 'chart') return;
+  document.documentElement.style.setProperty('--toph', document.querySelector('.top').offsetHeight + 'px');
+  const ids = Object.keys(NAMES).sort((a, b) => NAMES[a].localeCompare(NAMES[b]));
+  const W = weekList();
+  const S = Object.fromEntries(ids.map(id => [id, W.map(w => split(id, w).tot)]));
+  const max = Math.max(...ids.flatMap(id => S[id]));
+  const yMax = Math.max(20, Math.ceil((max + 3) / 5) * 5);
+
+  // têtes à la même hauteur cette semaine : alignées en rang à gauche de « cette semaine »
+  const HEAD = 30, STEP = 19;
+  const rowsAt = {};
+  for (const id of ids) (rowsAt[S[id][0]] ??= []).push(id);
+  const widest = Math.max(...Object.values(rowsAt).map(r => r.length));
+  const PX_H = 30, TOP = 40, BOT = 34, RIGHT = 40, YAX = 52;
+  const width = document.documentElement.clientWidth;
+  const x0 = YAX + HEAD / 2 + 10 + (widest - 1) * STEP;
+  const plotW = Math.max(200, width - x0 - RIGHT);
+  const dx = plotW / W.length;   // chaque semaine = un palier de largeur dx
+  const x = i => x0 + i * dx;
+  const y = h => TOP + (yMax - h) * PX_H;
+  const height = TOP + yMax * PX_H + BOT;
+  // léger décalage vertical par personne pour que les courbes identiques restent visibles côte à côte
+  const off = Object.fromEntries(ids.map((id, i) => [id, (i - (ids.length - 1) / 2) * 1.1]));
+  CH = {W, S, x, y, off, dx};
+
+  // axe du temps (collant en haut)
+  let xa = '', lastM = -1;
+  W.forEach((w, i) => {
+    if (w.getMonth() !== lastM) { lastM = w.getMonth(); xa += `<span class="xm" style="left:${x(i) + dx / 2}px">${['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'][lastM]}</span>`; }
+    xa += `<span class="xw${i === 0 ? ' now' : ''}" style="left:${x(i) + dx / 2}px">${w.getDate()}</span>`;
+  });
+  document.getElementById('xaxis').innerHTML = xa;
+
+  let g = '';
+  for (let h = 0; h <= yMax; h += 1) {
+    if (h % 5 === 0) g += `<line class="gy${h === 0 ? ' z' : ''}" x1="${YAX}" x2="${width - RIGHT / 2}" y1="${y(h)}" y2="${y(h)}"/><text class="yl" x="${YAX - 8}" y="${y(h)}">${h} h</text>`;
+  }
+  W.forEach((w, i) => { if (i && w.getDate() <= 7) g += `<line class="gx" x1="${x(i)}" x2="${x(i)}" y1="${TOP - 10}" y2="${y(0)}"/>`; });
+  g += `<line class="gnow" x1="${x(0)}" x2="${x(0)}" y1="${TOP - 10}" y2="${y(0)}"/><text class="nowl" x="${x(0) + 6}" y="${TOP - 16}">Cette semaine</text>`;
+  let ln = '', hit = '';
+  for (const id of ids) {
+    const dd = S[id].map((v, i) => `${i ? 'V' : 'M' + x(0).toFixed(1) + ','}${(y(v) + off[id]).toFixed(1)}H${x(i + 1).toFixed(1)}`).join('');
+    ln += `<path class="ln" data-p="${id}" d="${dd}"/>`;
+    hit += `<path class="hit" data-p="${id}" d="${dd}"/>`;
+  }
+  let heads = '';
+  for (const [v, row] of Object.entries(rowsAt)) {
+    row.forEach((id, k) => {
+      heads += `<span class="hd ph-${id}" data-p="${id}" style="left:${x(0) - k * STEP}px;top:${y(+v)}px;z-index:${40 - k}" aria-label="${esc(NAMES[id])}"></span>`;
+    });
+  }
+  const plot = document.getElementById('plot');
+  plot.style.height = height + 'px';
+  if (needScroll && LOADED) {   // amener les têtes (cette semaine) dans l'écran
+    needScroll = false;
+    const go = () => {
+      const low = Math.max(...[...plot.querySelectorAll('.hd')].map(h => h.getBoundingClientRect().top + scrollY));
+      if (isFinite(low)) scrollTo({top: Math.max(0, low - innerHeight * 0.7)});
+    };
+    if (document.readyState === 'complete') requestAnimationFrame(go); else addEventListener('load', () => requestAnimationFrame(go), {once:true});
+  }
+  plot.innerHTML = `<svg width="${width}" height="${height}" aria-label="Heures par semaine et par personne">${g}${ln}${hit}<circle class="dot" r="5" style="display:none"/></svg>${heads}`;
+}
+
+// photos (mêmes que la répartition)
+(() => {
+  const st = document.createElement('style');
+  st.textContent = Object.keys(NAMES).map(id => typeof PHOTOS !== 'undefined' && PHOTOS[id] ? `.ph-${id}{background-image:url(${PHOTOS[id]})}` : '').join('\n');
+  document.head.appendChild(st);
+})();
+
+const PLOT = document.getElementById('plot');
+PLOT.addEventListener('mousemove', e => {
+  const hd = e.target.closest('.hd');
+  if (hd) return showPop(hd.dataset.p, 0, e);
+  if (e.target.classList.contains('hit')) {
+    const svg = PLOT.querySelector('svg').getBoundingClientRect();
+    const wi = Math.max(0, Math.min(CH.W.length - 1, Math.floor((e.clientX - svg.left - CH.x(0)) / CH.dx)));
+    return showPop(e.target.dataset.p, wi, e);
+  }
+  hidePop();
+});
+PLOT.addEventListener('mouseleave', hidePop);
+let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(renderChart, 120); });
 
 // données en direct (Supabase)
 function sync(s, txt){ const el = document.getElementById('sync'); el.dataset.s = s; document.getElementById('synctxt').textContent = txt; }
@@ -291,8 +507,13 @@ async function load(){
     if (!P.length) P = Object.entries(PLAN).map(([id, x]) => ({...x, id, team:{chef:[], del:[], mem:[]}})).concat(EXTRA);
     sync('off', 'Hors ligne, équipes non chargées');
   }
+  LOADED = true;
   render();
+  renderChart();
 }
+let v0 = {'#gantt':'gantt', '#tableau':'table', '#charge':'chart'}[location.hash];
+try { v0 = v0 || localStorage.getItem('pf-gantt-vue'); } catch (e) {}
+if (VIEWS.includes(v0)) view(v0);
 load();
 setInterval(load, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
