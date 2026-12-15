@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gantt hiver · Projets PolyFinances</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F6F3EE; --surface:#FFFFFF; --surface-2:#F3EFE8; --ink:#22171A; --ink-2:#5E5254; --ink-3:#938789;
+  --line:#E7E0D7; --line-2:#D9D0C5; --brand:#40080D; --brand-ink:#FFFFFF; --gold:#B57A18;
+  --danger:#A3242F; --ok:#2B8A55; --mem:#CFC6BD;
+  --g1:#6B1520; --g2:#B57A18; --g3:#C2505C; --g4:#D9A441; --g5:#8D8082;
+  --shadow:0 1px 2px rgba(64,8,13,.05),0 6px 18px rgba(64,8,13,.06);
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#140F11; --surface:#1D1618; --surface-2:#261D20; --ink:#F4EDEB; --ink-2:#C7BABB; --ink-3:#8D8082;
+    --line:#382C2F; --line-2:#4A3B3F; --brand:#7A1C25; --gold:#D49D3D;
+    --danger:#E0707A; --ok:#5CC48A; --mem:#5A4E51;
+    --g1:#D06A74; --g2:#D49D3D; --g3:#F0B9BF; --g4:#A8742A; --g5:#8D8082;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 6px 18px rgba(0,0,0,.25);
+    color-scheme:dark;
+  }
+}
+*{box-sizing:border-box;scrollbar-width:none}
+*::-webkit-scrollbar{display:none}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Poppins,"Segoe UI",system-ui,sans-serif;font-size:13px;line-height:1.35;-webkit-font-smoothing:antialiased}
+button,a{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+
+.top{display:flex;align-items:center;gap:20px;padding:12px 20px;background:var(--surface);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.logo{width:36px;height:36px;border-radius:10px;background:var(--brand);color:var(--brand-ink);display:grid;place-items:center;font-weight:700;font-size:14px;letter-spacing:.02em;flex:none;text-decoration:none}
+.brand h1{margin:0;font-size:16px;font-weight:600;white-space:nowrap}
+.brand p{margin:0;font-size:11.5px;color:var(--ink-3);white-space:nowrap}
+.sync{display:inline-flex;align-items:center;gap:5px}
+.sync i{width:7px;height:7px;border-radius:50%;background:var(--mem)}
+.sync[data-s="on"]{color:var(--ok)} .sync[data-s="on"] i{background:var(--ok);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 22%,transparent)}
+.sync[data-s="off"]{color:var(--danger)} .sync[data-s="off"] i{background:var(--danger)}
+.tabs{display:flex;background:var(--surface-2);border-radius:999px;padding:3px;margin:0 auto}
+.tab{border:0;background:transparent;padding:6px 16px;border-radius:999px;font-weight:500;color:var(--ink-2);cursor:pointer}
+.tab[aria-selected="true"]{background:var(--brand);color:var(--brand-ink)}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:9px;padding:6px 11px;font-size:12px;font-weight:500;color:var(--ink-2);display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+.btn:hover{border-color:var(--ink-3);color:var(--ink)}
+.btn svg{width:14px;height:14px}
+
+.wrap{max-width:1320px;margin:0 auto;padding:20px 20px 36px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0 0 12px;color:var(--ink-2);font-size:12px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:10px;height:10px;border-radius:3px;display:inline-block;flex:none}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:var(--shadow)}
+.grid{display:grid;grid-template-columns:270px 1fr}
+.lab,.trk{border-bottom:1px solid var(--line)}
+.lab{padding:7px 16px;min-height:46px;display:flex;flex-direction:column;justify-content:center}
+.lab .n{font-weight:500;color:var(--ink)}
+.lab .m{color:var(--ink-3);font-size:11.5px}
+.trk{position:relative;min-height:46px}
+.lab.head,.trk.head{min-height:0;border-bottom:1px solid var(--line-2)}
+.months{position:relative;height:26px}
+.weeks{position:relative;height:20px}
+.mo{position:absolute;top:5px;font-weight:600;font-size:12px;padding-left:6px;border-left:1px solid var(--line-2);height:21px}
+.wk{position:absolute;top:2px;font-size:10.5px;color:var(--ink-3);padding-left:4px}
+.gl{position:absolute;top:0;bottom:0;width:1px;background:var(--line);opacity:.6;pointer-events:none}
+.gl.m{background:var(--line-2);opacity:1}
+.grp .lab,.grp .trk{min-height:32px;background:var(--surface-2)}
+.grp .lab{flex-direction:row;align-items:center;justify-content:flex-start;gap:8px;font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-2)}
+.bar{position:absolute;top:50%;height:14px;margin-top:-7px;border-radius:4px}
+.bar.cont{border-radius:4px 0 0 4px}
+.bar.pre{border-radius:0 4px 4px 0}
+.end{position:absolute;top:50%;transform:translateY(-50%);padding-left:8px;font-size:11.5px;color:var(--ink-2);white-space:nowrap;font-variant-numeric:tabular-nums}
+.end.in{padding-left:0;padding-right:8px;transform:translate(-100%,-50%);font-weight:500}
+.end.start{padding-left:10px;font-weight:500}
+.row:hover .lab,.row:hover .trk{background:color-mix(in srgb,var(--surface) 94%,var(--gold))}
+.row.dim .bar{opacity:.35}
+.todo{margin-top:14px;color:var(--ink-2);font-size:12px}
+.todo b{color:var(--ink)}
+.note{color:var(--ink-3);font-size:11.5px;margin-top:10px}
+
+#tip{position:fixed;z-index:10;pointer-events:none;opacity:0;transition:opacity .08s;background:var(--surface);color:var(--ink);border:1px solid var(--line-2);border-radius:10px;padding:10px 12px;max-width:320px;box-shadow:var(--shadow);font-size:12.5px}
+#tip b{display:block;font-size:13.5px;font-weight:600;margin-bottom:2px}
+#tip .d{color:var(--ink-3);margin-bottom:6px}
+#tip .r span{color:var(--ink-3)}
+
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:9px 16px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3);font-weight:600}
+td.f{white-space:nowrap;font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
+@media print{@page{size:landscape;margin:10mm} body{background:#fff} .top{position:static} .tabs,.btn{display:none} .wrap{max-width:none;padding:0}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <a class="logo" href="./" aria-label="Retour aux projets">PF</a>
+    <div><h1>Projets PolyFinances</h1><p>Gantt de l'hiver 2027 · <span class="sync" id="sync" data-s="local"><i></i><span id="synctxt">Connexion…</span></span></p></div>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button class="tab" role="tab" id="t-gantt" aria-selected="true">Gantt</button>
+    <button class="tab" role="tab" id="t-table" aria-selected="false">Tableau</button>
+  </nav>
+  <a class="btn" href="./"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>Répartition</a>
+</header>
+
+<div class="wrap">
+  <div class="legend" id="legend"></div>
+  <div class="card" id="gantt"><div class="grid" id="g"></div></div>
+  <div class="card" id="table" hidden></div>
+  <div class="todo" id="todo"></div>
+  <div class="note" id="note"></div>
+</div>
+<div id="tip" role="tooltip"></div>
+
+<script>
+const SB_URL = 'https://sdgwfiwuqxsuzrpmctfr.supabase.co', SB_KEY = 'sb_publishable_FW06Xp7T1dUQCOyiVu0gwA__GXUB_r3';
+const START = '2027-01-04', END = '2027-05-09';
+
+const GROUPS = [
+  {id:'mandats', label:'Mandats',                   c:'--g1'},
+  {id:'invest',  label:'Investissement',            c:'--g2'},
+  {id:'mission', label:'Mission',                   c:'--g3'},
+  {id:'events',  label:'Événements et rayonnement', c:'--g4'},
+  {id:'dev',     label:'Développement',             c:'--g5'}
+];
+
+// Dates et groupes par projet (id Supabase). Les noms et les équipes viennent de Supabase, en direct.
+// start 'avant' = déjà commencé ; end null = toute la session.
+const PLAN = {
+  pmwcy7ee1z6cz6:{g:'mandats', start:'2027-01-15', end:'2027-03-26', n:'Mandat FTQ'},
+  pmwcy79zoi98u1:{g:'mandats', start:'avant',      end:'2027-03-26', n:'Mandat FinMTL'},
+  pmwcy6bnn79l1t:{g:'mandats', start:'2027-01-15', end:'2027-04-16', n:'Mandat FCNQ'},
+  pmwcy7rtnszn33:{g:'mandats', start:'2027-01-15', end:'2027-04-16', n:'Mandat Sanimax'},
+  pmwcyarry565wv:{g:'mandats', start:'2027-01-15', end:'2027-04-16', n:'Mandat A&A'},
+  pmwe9ny8v2uxpp:{g:'invest',  start:'2027-02-01', end:'2027-02-12', n:'CP#3'},
+  pmwcvelrm6gxi3:{g:'invest',                      end:'2027-02-19', n:'Compétition Rotman'},
+  pmwe9o2a24ijuz:{g:'invest',  start:'2027-03-29', end:'2027-04-09', n:'CP#4'},
+  pmwcvelrm1xxwd:{g:'mission',                     end:'2027-05-01', n:'Comité Mission'},
+  pmwczmr1169njj:{g:'mission',                     end:'2027-05-06', n:'Logistique Mission'},
+  pmwczwnq9rvvav:{g:'events',                      end:'2027-02-05', n:'Simulation boursière'},
+  pmwcy65996kp3a:{g:'events',                      end:'2027-02-05', n:'Semaine PolyFinances'},
+  pmwd1g5cqc9iox:{g:'events',                      end:'2027-04-02', n:'15e anniversaire'},
+  pmwd1kbrz97giz:{g:'events',                      end:null,         n:'Rayonnement à Poly'},
+  pmwdmusvdbgtdj:{g:'dev',     start:'2027-01-11', end:'2027-01-22', n:'Recrutement apprentis H27'},
+  pmwib0bga3mcii:{g:'dev',                         end:'2027-03-01', n:'Étude de faisabilité Fonds VC'},
+  pmwd1c6zyvlgni:{g:'dev',                         end:null,         n:'PolyFinances AI Lab'}
+};
+// Projets absents de l'outil de répartition
+const EXTRA = [
+  {id:'x-nb', g:'mandats', start:'2027-01-15', end:'2027-04-16', n:'Mandat NB', team:{chef:['laurent'], del:[], mem:[]}}
+];
+// Projets d'hiver volontairement hors Gantt : Local PF, Brokerage/Carte Crédit, Cohorte La Caisse
+const EXCLUDE = new Set(['pmx3ghd7teggcg','pmx3ghj0ac8d09','pmwd1gpephrt03']);
+
+const NAMES = {maude:'Maude', lounis:'Lounis', christophe:'Christophe', samai:'Samai', karl:'Karl', alexandre:'Alexandre',
+  yanis:'Yanis', massil:'Massil', chrism:'Chris M', emilie:'Emilie', jad:'Jad', kenji:'Kenji', maelie:'Maélie', samy:'Samy',
+  chrisf:'Chris F', rhea:'Rhea', dina:'Dina', laurent:'Laurent', lamisse:'Lamisse', victor:'Victor', ines:'Ines'};
+
+const DAY = 864e5, d = s => new Date(s + 'T00:00:00');
+const T0 = d(START), T1 = +d(END) + DAY, SPAN = T1 - T0;
+const pct = t => (t - T0) / SPAN * 100;
+const MOIS = ['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
+const MOIS_L = ['Janvier','Février','Mars','Avril','Mai'];
+const fd = s => { const x = d(s), j = x.getDate(); return (j === 1 ? '1er' : j) + ' ' + MOIS[x.getMonth()]; };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const nm = ids => ids.map(i => NAMES[i] || i);
+const size = p => p.team.chef.length + p.team.del.length + p.team.mem.length;
+const endKey = p => p.end ? +d(p.end) : Infinity;
+const range = p => `${p.start === 'avant' ? 'déjà commencé' : fd(p.start || START)} → ${p.end ? fd(p.end) : 'toute la session'}`;
+const weeks = p => p.end && p.start !== 'avant' ? Math.round((+d(p.end) + DAY - d(p.start || START)) / (7 * DAY)) : null;
+const gcol = g => `var(${GROUPS.find(x => x.id === g).c})`;
+function inkOn(cssVar){  // texte lisible sur la couleur de la barre
+  const v = getComputedStyle(document.documentElement).getPropertyValue(cssVar).trim();
+  const n = parseInt(v.slice(1), 16), c = [n >> 16, n >> 8 & 255, n & 255].map(x => { x /= 255; return x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; });
+  return (.2126 * c[0] + .7152 * c[1] + .0722 * c[2]) > .25 ? '#22171A' : '#FFFFFF';
+}
+
+let P = [], TODO = [];
+
+document.getElementById('legend').innerHTML = GROUPS.map(g => `<span><i class="sw" style="background:var(${g.c})"></i>${g.label}</span>`).join('');
+
+function axis(){
+  let gl = '', mo = '', wk = '';
+  for (let t = +T0; t < T1; t += 7 * DAY) {
+    gl += `<i class="gl" style="left:${pct(t)}%"></i>`;
+    wk += `<span class="wk" style="left:${pct(t)}%">${new Date(t).getDate()}</span>`;
+  }
+  for (let m = 0; m < 5; m++) {
+    const t = m === 0 ? +T0 : +new Date(2027, m, 1);
+    if (m) gl += `<i class="gl m" style="left:${pct(t)}%"></i>`;
+    mo += `<span class="mo" style="left:${pct(t)}%">${MOIS_L[m]}</span>`;
+  }
+  return {gl, head: `<div class="months">${mo}</div><div class="weeks">${wk}</div>`};
+}
+const AX = axis();
+
+function render(){
+  let h = `<div class="lab head"></div><div class="trk head">${AX.head}</div>`;
+  for (const g of GROUPS) {
+    const rows = P.filter(p => p.g === g.id).sort((a, b) => endKey(a) - endKey(b) || a.n.localeCompare(b.n));
+    if (!rows.length) continue;
+    const ink = inkOn(g.c);
+    h += `<div class="grp" style="display:contents"><div class="lab"><i class="sw" style="background:var(${g.c})"></i>${g.label}</div><div class="trk">${AX.gl}</div></div>`;
+    for (const p of rows) {
+      const pre = p.start === 'avant';
+      const a = pre ? 0 : pct(+d(p.start || START));
+      const b = p.end ? pct(+d(p.end) + DAY) : 100;
+      const c = gcol(p.g);
+      const fill = pre ? `linear-gradient(90deg, transparent, ${c} 12%)` : p.end ? c : `linear-gradient(90deg, ${c} 75%, transparent)`;
+      const inside = p.end && b > 93;
+      const who = p.team.chef.length ? nm(p.team.chef).join(', ') : 'Équipe à former';
+      h += `<div class="row" data-k="${esc(p.id)}" style="display:contents">
+        <div class="lab"><span class="n">${esc(p.n)}</span><span class="m">${esc(who)}${size(p) > 1 ? ' · ' + size(p) + ' pers.' : ''}</span></div>
+        <div class="trk">${AX.gl}
+          <i class="bar${p.end ? '' : ' cont'}${pre ? ' pre' : ''}" style="left:${a}%;width:${b - a}%;background:${fill}"></i>
+          ${p.end ? `<span class="end${inside ? ' in' : ''}" style="left:${b}%;${inside ? 'color:' + ink : ''}">${fd(p.end)}</span>`
+                  : `<span class="end start" style="left:${a}%;color:${ink}">toute la session</span>`}
+        </div></div>`;
+    }
+  }
+  document.getElementById('g').innerHTML = h;
+
+  const all = [...P].sort((a, b) => endKey(a) - endKey(b));
+  document.getElementById('table').innerHTML = `<table><thead><tr><th>Projet</th><th>Groupe</th><th>Début</th><th>Fin</th><th>Chef</th><th>Délégué</th><th>Membres</th></tr></thead><tbody>` +
+    all.map(p => `<tr><td><i class="sw" style="background:${gcol(p.g)};margin-right:8px"></i>${esc(p.n)}</td>
+      <td>${GROUPS.find(g => g.id === p.g).label}</td>
+      <td class="f">${p.start === 'avant' ? 'Déjà commencé' : fd(p.start || START)}</td>
+      <td class="f">${p.end ? fd(p.end) : 'Toute la session'}</td>
+      <td>${esc(nm(p.team.chef).join(', ') || 'À former')}</td><td>${esc(nm(p.team.del).join(', '))}</td><td>${esc(nm(p.team.mem).join(', '))}</td></tr>`).join('') +
+    `</tbody></table>`;
+
+  document.getElementById('todo').innerHTML = TODO.length
+    ? `<b>Sans date :</b> ${TODO.map(esc).join(', ')}. Ajouter leurs dates dans <code>gantt.html</code>.` : '';
+  document.getElementById('note').textContent =
+    `Les mandats commencent le 15 janv., sauf FinMTL qui est déjà en cours. Chaque CP et le recrutement des apprentis occupent les deux semaines avant leur date de fin. Les autres projets partent du début de la session (${fd(START)}).`;
+}
+
+// infobulle
+const tip = document.getElementById('tip');
+function move(e){
+  const r = tip.getBoundingClientRect();
+  let x = e.clientX + 14, y = e.clientY + 14;
+  if (x + r.width > innerWidth - 8) x = e.clientX - r.width - 14;
+  if (y + r.height > innerHeight - 8) y = e.clientY - r.height - 14;
+  tip.style.left = x + 'px'; tip.style.top = y + 'px';
+}
+function hide(){ tip.style.opacity = 0; document.querySelectorAll('.row.dim').forEach(r => r.classList.remove('dim')); }
+const G = document.getElementById('g');
+G.addEventListener('mousemove', e => {
+  const row = e.target.closest('.row'); if (!row) return hide();
+  const p = P.find(q => q.id === row.dataset.k), t = p.team, w = weeks(p);
+  tip.innerHTML = `<b>${esc(p.n)}</b><div class="d">${range(p)}${w ? ` · ${w} sem.` : ''}</div>` +
+    (t.chef.length ? `<div class="r"><span>Chef :</span> ${esc(nm(t.chef).join(', '))}</div>` : `<div class="r"><span>Équipe à former</span></div>`) +
+    (t.del.length ? `<div class="r"><span>Délégué :</span> ${esc(nm(t.del).join(', '))}</div>` : '') +
+    (t.mem.length ? `<div class="r"><span>Membres :</span> ${esc(nm(t.mem).join(', '))}</div>` : '');
+  tip.style.opacity = 1; move(e);
+  document.querySelectorAll('.row').forEach(r => r.classList.toggle('dim', r !== row));
+});
+G.addEventListener('mouseleave', hide);
+
+// onglets
+const tg = document.getElementById('t-gantt'), tt = document.getElementById('t-table');
+function view(table){
+  document.getElementById('gantt').hidden = table; document.getElementById('table').hidden = !table;
+  tg.setAttribute('aria-selected', !table); tt.setAttribute('aria-selected', table);
+}
+tg.onclick = () => view(false); tt.onclick = () => view(true);
+
+// données en direct (Supabase)
+function sync(s, txt){ const el = document.getElementById('sync'); el.dataset.s = s; document.getElementById('synctxt').textContent = txt; }
+async function load(){
+  try {
+    const H = {headers:{apikey:SB_KEY}};
+    const [pr, af] = await Promise.all([
+      fetch(`${SB_URL}/rest/v1/projets?select=id,name,season`, H).then(r => { if (!r.ok) throw r.status; return r.json(); }),
+      fetch(`${SB_URL}/rest/v1/affectations?select=projet,personne,r,o`, H).then(r => { if (!r.ok) throw r.status; return r.json(); })
+    ]);
+    const team = id => {
+      const a = af.filter(x => x.projet === id).sort((x, y) => x.o - y.o);
+      return {chef: a.filter(x => x.r === 'chef').map(x => x.personne), del: a.filter(x => x.r === 'del').map(x => x.personne), mem: a.filter(x => x.r === 'mem').map(x => x.personne)};
+    };
+    const names = new Set(pr.map(x => x.name.trim().toLowerCase()));
+    P = pr.filter(x => PLAN[x.id]).map(x => ({...PLAN[x.id], id:x.id, n:x.name, team:team(x.id)}))
+      .concat(EXTRA.filter(x => !names.has(x.n.toLowerCase())));
+    TODO = pr.filter(x => (x.season === 'hiver' || x.season === 'annuel') && !PLAN[x.id] && !EXCLUDE.has(x.id)).map(x => x.name);
+    sync('on', 'En direct');
+  } catch (e) {
+    if (!P.length) P = Object.entries(PLAN).map(([id, x]) => ({...x, id, team:{chef:[], del:[], mem:[]}})).concat(EXTRA);
+    sync('off', 'Hors ligne, équipes non chargées');
+  }
+  render();
+}
+load();
+setInterval(load, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+</script>
+</body>
+</html>

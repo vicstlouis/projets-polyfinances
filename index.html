@@ -74,6 +74,7 @@ input{font:inherit;color:inherit}
 .btn:hover:not(:disabled){border-color:var(--ink-3);color:var(--ink)}
 .btn:disabled{opacity:.4;cursor:default}
 .btn svg{width:14px;height:14px}
+a.btn{text-decoration:none}
 :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 
 /* ---------- layout ---------- */
@@ -247,6 +248,7 @@ body.dragging,body.dragging *{cursor:grabbing !important}
   </div>
   <nav class="tabs" role="tablist" id="tabs"></nav>
   <div class="actions">
+    <a class="btn" href="gantt.html" title="Gantt des projets d'hiver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h9M8 12h10M6 18h7"/></svg>Gantt</a>
     <div class="size" role="group" aria-label="Taille des visages" title="Taille des visages" id="size">
       <button data-size="s" aria-pressed="false" aria-label="Petits visages">S</button><button data-size="m" aria-pressed="true" aria-label="Visages moyens">M</button><button data-size="l" aria-pressed="false" aria-label="Grands visages">L</button>
     </div>
