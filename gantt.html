@@ -347,18 +347,19 @@ const POLE = {maude:'Financement', lounis:'Financement', christophe:'Financement
   kenji:'Investissement', maelie:'Investissement', samy:'Investissement',
   chrisf:'Logistique', rhea:'Logistique', dina:'Logistique', laurent:'Mandats', lamisse:'Mandats',
   ines:'Relations académiques', victor:'Coordination'};
-const POLE_PLUS = {victor:5};
+// heures de pôle par semaine si elles diffèrent de HRS.pole : Victor 10 h (5 + 5 de coordination) ; Laurent et Lamisse 0 h, leurs mandats sont déjà comptés un par un
+const POLE_H = {victor:10, laurent:0, lamisse:0};
 // heures par personne pour un groupe de projets : Laurent et Lamisse, 2 h par mandat, 5 h les 2 dernières semaines
 const PERSO = {
   laurent: {mandats:{h:2, finSem:2, finH:5}},
   lamisse: {mandats:{h:2, finSem:2, finH:5}}
 };
-// heures par personne pour un projet précis (id Supabase) : FinMTL, 1 h pour Victor et Karl
+// heures par personne pour un projet précis (id Supabase) : FinMTL, 1 h pour Victor, Karl et Lounis
 const PERSO_PROJET = {
   victor: {pmwcy79zoi98u1:1},
   karl:   {pmwcy79zoi98u1:1},
   lounis: {pmwcy79zoi98u1:1}
-};   // heures de pôle en plus (coordination : 5 + 5 = 10 h)
+};
 const HRS = {proj:5, pole:5, cours:5};   // heures par semaine : projet, activités de pôle, cours et conférences PF
 
 const monday = t => { const x = new Date(t); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return x; };
@@ -372,7 +373,8 @@ const pEnd = p => p.end ? +d(p.end) : +d(END);
 const inTeam = (p, id) => p.team.chef.includes(id) || p.team.del.includes(id) || p.team.mem.includes(id);
 function split(id, w){  // détail des heures d'une personne pour la semaine qui commence le lundi w
   const a = +w, b = a + 6 * DAY;
-  const rows = [{l:'Pôle ' + POLE[id], h:HRS.pole + (POLE_PLUS[id] || 0)}, {l:'Cours et conférences PF', h:HRS.cours}];
+  const poleH = POLE_H[id] ?? HRS.pole;
+  const rows = [...(poleH ? [{l:'Pôle ' + POLE[id], h:poleH}] : []), {l:'Cours et conférences PF', h:HRS.cours}];
   for (const p of P) if (p.revue && inTeam(p, id)) {
     const n = revues(p).filter(x => x.t === a).length;
     if (n) rows.push({l:p.n + (n > 1 ? ` (${n} mandats)` : ''), h:n * p.revue.h});
