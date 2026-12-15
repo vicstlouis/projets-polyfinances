@@ -176,6 +176,7 @@ const GROUPS = [
 // start 'avant' = déjà commencé ; end null = toute la session.
 const PLAN = {
   pmwcy7ee1z6cz6:{g:'mandats', start:'2027-01-15', end:'2027-03-26', n:'Mandat FTQ'},
+  pmwcvelrm2f5uc:{g:'mandats', n:'Comité Qualité', revue:{groupe:'mandats', h:1}},   // 1 h la semaine avant celle où finit chaque mandat, 0 h sinon
   pmwcy79zoi98u1:{g:'mandats', start:'avant',      end:'2027-03-26', n:'Mandat FinMTL', workEnd:'2027-01-20'},   // travail fini le 20 janv., fin du mandat fin mars
   pmwcy6bnn79l1t:{g:'mandats', start:'2027-01-15', end:'2027-04-16', n:'Mandat FCNQ'},
   pmwcy7rtnszn33:{g:'mandats', start:'2027-01-15', end:'2027-04-16', n:'Mandat Sanimax'},
@@ -214,7 +215,18 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':
 const nm = ids => ids.map(i => NAMES[i] || i);
 const size = p => p.team.chef.length + p.team.del.length + p.team.mem.length;
 const endKey = p => p.end ? +d(p.end) : Infinity;
-const range = p => `${p.start === 'avant' ? 'déjà commencé' : fd(p.start || START)} → ${p.end ? fd(p.end) : 'toute la session'}${p.workEnd ? ` · travail jusqu'au ${fd(p.workEnd)}` : ''}`;
+// semaines de revue (Comité Qualité) : la semaine qui précède celle où finit chaque mandat
+function revues(p){
+  const out = [];
+  for (const q of P) if (q !== p && !q.revue && q.g === p.revue.groupe && q.end) {
+    const m = d(q.end); m.setDate(m.getDate() - (m.getDay() + 6) % 7 - 7);
+    out.push({t:+m, q});
+  }
+  return out;
+}
+const revueWeeks = p => [...new Set(revues(p).map(x => x.t))].sort((a, b) => a - b);
+const revueTxt = p => revueWeeks(p).map(t => { const x = new Date(t); return (x.getDate() === 1 ? '1er' : x.getDate()) + ' ' + MOIS[x.getMonth()]; }).join(', ');
+const range = p => p.revue ? `revue la semaine avant chaque fin de mandat · semaines du ${revueTxt(p)}` : `${p.start === 'avant' ? 'déjà commencé' : fd(p.start || START)} → ${p.end ? fd(p.end) : 'toute la session'}${p.workEnd ? ` · travail jusqu'au ${fd(p.workEnd)}` : ''}`;
 const weeks = p => p.end && p.start !== 'avant' ? Math.round((+d(p.end) + DAY - d(p.start || START)) / (7 * DAY)) : null;
 const gcol = g => `var(${GROUPS.find(x => x.id === g).c})`;
 function inkOn(cssVar){  // texte lisible sur la couleur de la barre
@@ -256,14 +268,17 @@ function render(){
       const c = gcol(p.g);
       const fill = pre ? `linear-gradient(90deg, transparent, ${c} 12%)` : p.end ? c : `linear-gradient(90deg, ${c} 75%, transparent)`;
       const inside = p.end && b > 93;
+      const rw = p.revue ? revueWeeks(p) : [];
       const who = p.team.chef.length ? nm(p.team.chef).join(', ') : 'Équipe à former';
       h += `<div class="row" data-k="${esc(p.id)}" style="display:contents">
         <div class="lab"><span class="n">${esc(p.n)}</span><span class="m">${esc(who)}${size(p) > 1 ? ' · ' + size(p) + ' pers.' : ''}</span></div>
         <div class="trk">${AX.gl}
+          ${p.revue ? rw.map(t => `<i class="bar" style="left:${pct(t)}%;width:${pct(t + 7 * DAY) - pct(t)}%;background:${c}"></i>`).join('') +
+                      (rw.length ? `<span class="end" style="left:${pct(rw[rw.length - 1] + 7 * DAY)}%">revues</span>` : '') : `
           <i class="bar${p.end ? '' : ' cont'}${pre ? ' pre' : ''}" style="left:${a}%;width:${b - a}%;background:${fill}"></i>
           ${p.workEnd ? `<i class="bar" style="left:${pct(+d(p.workEnd) + DAY)}%;width:${b - pct(+d(p.workEnd) + DAY)}%;background:var(--surface);opacity:.7;border-radius:0 4px 4px 0"></i>` : ''}
           ${p.end ? `<span class="end${inside ? ' in' : ''}" style="left:${b}%;${inside ? 'color:' + ink : ''}">${fd(p.end)}</span>`
-                  : `<span class="end start" style="left:${a}%;color:${ink}">toute la session</span>`}
+                  : `<span class="end start" style="left:${a}%;color:${ink}">toute la session</span>`}`}
         </div></div>`;
     }
   }
@@ -273,8 +288,8 @@ function render(){
   document.getElementById('table').innerHTML = `<table><thead><tr><th>Projet</th><th>Groupe</th><th>Début</th><th>Fin</th><th>Chef</th><th>Délégué</th><th>Membres</th></tr></thead><tbody>` +
     all.map(p => `<tr><td><i class="sw" style="background:${gcol(p.g)};margin-right:8px"></i>${esc(p.n)}</td>
       <td>${GROUPS.find(g => g.id === p.g).label}</td>
-      <td class="f">${p.start === 'avant' ? 'Déjà commencé' : fd(p.start || START)}</td>
-      <td class="f">${p.end ? fd(p.end) : 'Toute la session'}${p.workEnd ? ` (travail jusqu'au ${fd(p.workEnd)})` : ''}</td>
+      <td class="f">${p.revue ? 'Revues' : p.start === 'avant' ? 'Déjà commencé' : fd(p.start || START)}</td>
+      <td class="f">${p.revue ? 'Semaines du ' + revueTxt(p) : p.end ? fd(p.end) : 'Toute la session'}${p.workEnd ? ` (travail jusqu'au ${fd(p.workEnd)})` : ''}</td>
       <td>${esc(nm(p.team.chef).join(', ') || 'À former')}</td><td>${esc(nm(p.team.del).join(', '))}</td><td>${esc(nm(p.team.mem).join(', '))}</td></tr>`).join('') +
     `</tbody></table>`;
 
@@ -347,7 +362,7 @@ const HRS = {proj:5, pole:5, cours:5};   // heures par semaine : projet, activit
 const monday = t => { const x = new Date(t); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return x; };
 function weekList(){
   const out = [], last = +d(END);
-  for (let t = +monday(Date.now()); t <= last; t += 7 * DAY) out.push(new Date(t));
+  for (let x = monday(Date.now()); +x <= last; x = new Date(x.getFullYear(), x.getMonth(), x.getDate() + 7)) out.push(x);   // par le calendrier : pas de décalage à l'heure d'été
   return out.length ? out : [monday(+d(END))];
 }
 const pStart = p => p.start === 'avant' ? -Infinity : +d(p.start || START);
@@ -356,7 +371,11 @@ const inTeam = (p, id) => p.team.chef.includes(id) || p.team.del.includes(id) ||
 function split(id, w){  // détail des heures d'une personne pour la semaine qui commence le lundi w
   const a = +w, b = a + 6 * DAY;
   const rows = [{l:'Pôle ' + POLE[id], h:HRS.pole + (POLE_PLUS[id] || 0)}, {l:'Cours et conférences PF', h:HRS.cours}];
-  for (const p of P) if (inTeam(p, id) && pStart(p) <= b && (p.workEnd ? +d(p.workEnd) : pEnd(p)) >= a) {
+  for (const p of P) if (p.revue && inTeam(p, id)) {
+    const n = revues(p).filter(x => x.t === a).length;
+    if (n) rows.push({l:p.n + (n > 1 ? ` (${n} mandats)` : ''), h:n * p.revue.h});
+  }
+  for (const p of P) if (!p.revue && inTeam(p, id) && pStart(p) <= b && (p.workEnd ? +d(p.workEnd) : pEnd(p)) >= a) {
     let h = p.rush && b >= pEnd(p) - p.rush.days * DAY ? p.rush.h : (p.h ?? HRS.proj);
     const q = PERSO[id]?.[p.g];
     if (q) h = a > pEnd(p) - q.finSem * 7 * DAY ? q.finH : q.h;   // semaines qui commencent dans les finSem dernières semaines
