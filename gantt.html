@@ -346,6 +346,11 @@ const POLE_PLUS = {victor:5};
 const PERSO = {
   laurent: {mandats:{h:2, finSem:2, finH:5}},
   lamisse: {mandats:{h:2, finSem:2, finH:5}}
+};
+// heures par personne pour un projet précis (id Supabase) : FinMTL, 1 h pour Victor et Karl
+const PERSO_PROJET = {
+  victor: {pmwcy79zoi98u1:1},
+  karl:   {pmwcy79zoi98u1:1}
 };   // heures de pôle en plus (coordination : 5 + 5 = 10 h)
 const HKEY = 'pf-gantt-heures';
 let HRS = {proj:5, pole:5, cours:5};
@@ -376,6 +381,7 @@ function split(id, w){  // détail des heures d'une personne pour la semaine qui
     let h = p.rush && b >= pEnd(p) - p.rush.days * DAY ? p.rush.h : (p.h ?? HRS.proj);
     const q = PERSO[id]?.[p.g];
     if (q) h = a > pEnd(p) - q.finSem * 7 * DAY ? q.finH : q.h;   // semaines qui commencent dans les finSem dernières semaines
+    if (PERSO_PROJET[id]?.[p.id] != null) h = PERSO_PROJET[id][p.id];
     rows.push({l:p.n, h});
   }
   return {rows, tot: rows.reduce((s, r) => s + r.h, 0)};
