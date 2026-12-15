@@ -337,7 +337,12 @@ const POLE = {maude:'Financement', lounis:'Financement', christophe:'Financement
   kenji:'Investissement', maelie:'Investissement', samy:'Investissement',
   chrisf:'Logistique', rhea:'Logistique', dina:'Logistique', laurent:'Mandats', lamisse:'Mandats',
   ines:'Relations académiques', victor:'Coordination'};
-const POLE_PLUS = {victor:5};   // heures de pôle en plus (coordination : 5 + 5 = 10 h)
+const POLE_PLUS = {victor:5};
+// heures par personne pour un groupe de projets : Laurent et Lamisse, 2 h par mandat, 5 h les 2 dernières semaines
+const PERSO = {
+  laurent: {mandats:{h:2, finSem:2, finH:5}},
+  lamisse: {mandats:{h:2, finSem:2, finH:5}}
+};   // heures de pôle en plus (coordination : 5 + 5 = 10 h)
 const HKEY = 'pf-gantt-heures';
 let HRS = {proj:5, pole:5, cours:5};
 try { HRS = {...HRS, ...JSON.parse(localStorage.getItem(HKEY) || '{}')}; } catch (e) {}
@@ -363,8 +368,12 @@ const inTeam = (p, id) => p.team.chef.includes(id) || p.team.del.includes(id) ||
 function split(id, w){  // détail des heures d'une personne pour la semaine qui commence le lundi w
   const a = +w, b = a + 6 * DAY;
   const rows = [{l:'Pôle ' + POLE[id], h:HRS.pole + (POLE_PLUS[id] || 0)}, {l:'Cours et conférences PF', h:HRS.cours}];
-  for (const p of P) if (inTeam(p, id) && pStart(p) <= b && (p.workEnd ? +d(p.workEnd) : pEnd(p)) >= a)
-    rows.push({l:p.n, h:p.rush && b >= pEnd(p) - p.rush.days * DAY ? p.rush.h : (p.h ?? HRS.proj)});
+  for (const p of P) if (inTeam(p, id) && pStart(p) <= b && (p.workEnd ? +d(p.workEnd) : pEnd(p)) >= a) {
+    let h = p.rush && b >= pEnd(p) - p.rush.days * DAY ? p.rush.h : (p.h ?? HRS.proj);
+    const q = PERSO[id]?.[p.g];
+    if (q) h = a > pEnd(p) - q.finSem * 7 * DAY ? q.finH : q.h;   // semaines qui commencent dans les finSem dernières semaines
+    rows.push({l:p.n, h});
+  }
   return {rows, tot: rows.reduce((s, r) => s + r.h, 0)};
 }
 
@@ -433,20 +442,33 @@ function renderChart(){
 
   // chaque semaine, les personnes à égalité s'écartent autour de la vraie valeur (même ordre partout)
   const HEAD = 30, STEP = 19, TOP = 40, BOT = 34, RIGHT = 40, YAX = 52, SEP = 13, SPREAD = 0.85;
-  const off = Object.fromEntries(ids.map(id => [id, []]));
-  let crowd = 1;
+  // Places stables : qui garde les mêmes heures d'une semaine à l'autre garde sa place (ligne plate) ;
+  // seuls les arrivants dans un groupe prennent les places libres les plus proches du centre.
+  const slot = Object.fromEntries(ids.map(id => [id, []]));
+  const ORDER = [0]; for (let k = 1; k <= ids.length; k++) ORDER.push(-k, k);
+  let maxAbs = 0;
   W.forEach((_, i) => {
     const grp = {};
     for (const id of ids) (grp[S[id][i]] ??= []).push(id);
-    for (const gp of Object.values(grp)) {
-      crowd = Math.max(crowd, gp.length);
-      gp.forEach((id, k) => off[id][i] = (k - (gp.length - 1) / 2) * SEP);
+    for (const [v, gp] of Object.entries(grp)) {
+      const taken = new Set(), news = [];
+      for (const id of gp) {
+        if (i && S[id][i - 1] === +v) { slot[id][i] = slot[id][i - 1]; taken.add(slot[id][i]); }
+        else news.push(id);
+      }
+      if (!news.length) continue;
+      const free = ORDER.filter(k => !taken.has(k)).slice(0, news.length).sort((a, b) => a - b);
+      // arrivants rangés selon d'où ils viennent (le plus haut en haut) pour éviter les croisements
+      if (i) news.sort((a, b) => (S[b][i - 1] - S[a][i - 1]) || (slot[a][i - 1] - slot[b][i - 1]));
+      news.forEach((id, k) => slot[id][i] = free[k]);
     }
+    for (const id of ids) maxAbs = Math.max(maxAbs, Math.abs(slot[id][i]));
   });
-  // le plus gros groupe tient dans SPREAD × UNIT heures ; sinon toute la hauteur de l'écran
+  const off = Object.fromEntries(ids.map(id => [id, slot[id].map(k => k * SEP)]));
+  // le faisceau le plus large tient dans SPREAD × UNIT heures ; sinon toute la hauteur de l'écran
   const lo = Math.max(0, vmin - UNIT * 0.6), hi = vmax + UNIT * 0.6;
   const avail = innerHeight - document.querySelector('.top').offsetHeight - 44;
-  const PX_H = Math.max((avail - TOP - BOT) / (hi - lo), (crowd - 1) * SEP / (SPREAD * UNIT));
+  const PX_H = Math.max((avail - TOP - BOT) / (hi - lo), 2 * maxAbs * SEP / (SPREAD * UNIT));
   const y = h => TOP + (hi - h) * PX_H;
   const height = Math.round(TOP + (hi - lo) * PX_H + BOT);
   const sep = SEP;
@@ -486,7 +508,7 @@ function renderChart(){
   const hw = Math.max(4, Math.min(12, sep)).toFixed(1);
   for (const id of ids) {
     const v = S[id], Y = i => y(v[i]) + off[id][i];
-    const pts = [[hx[id], Y(0)], [x0, Y(0)], ...v.map((_, i) => [x(i) + dx / 2, Y(i)]), [x(W.length), Y(v.length - 1)]];
+    const pts = [[hx[id], Y(0)], [x0, Y(0)], ...v.flatMap((_, i) => [[x(i) + dx * .25, Y(i)], [x(i) + dx * .75, Y(i)]]), [x(W.length), Y(v.length - 1)]];   // palier sur la moitié de chaque semaine, transition nette entre les deux
     const dd = smooth(pts);
     ln += `<path class="ln" data-p="${id}" d="${dd}"/>`;
     hit += `<path class="hit" data-p="${id}" d="${dd}" style="stroke-width:${hw}px"/>`;
