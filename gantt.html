@@ -92,13 +92,9 @@ td.f{white-space:nowrap;font-variant-numeric:tabular-nums}
 /* ---------- vue Charge ---------- */
 body.full .wrap{max-width:none;padding:0}
 body.full .legend,body.full .todo,body.full .note{display:none}
-.cbar{display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap;padding:12px 20px;color:var(--ink-2);font-size:12px}
-.cbar label{display:inline-flex;align-items:center;gap:6px}
-.cbar input{width:46px;font:inherit;padding:3px 6px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--ink);text-align:right}
-.cbar .hint{color:var(--ink-3);margin-left:auto}
-.cbar .sl{margin-left:12px}
-.cbar .sl input[type=range]{width:150px;accent-color:var(--brand);padding:0;border:0;background:none}
-.cbar #sepv{min-width:38px;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.top .sl{display:inline-flex;align-items:center;gap:8px;font-size:12px;color:var(--ink-2);white-space:nowrap}
+.top .sl input[type=range]{width:150px;accent-color:var(--brand);margin:0}
+.top #sepv{min-width:38px;color:var(--ink-3);font-variant-numeric:tabular-nums}
 .xaxis{position:sticky;top:var(--toph,61px);z-index:4;height:44px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
 .xaxis .xm{position:absolute;top:5px;font-weight:600;font-size:12px;transform:translateX(-50%);white-space:nowrap}
 .xaxis .xw{position:absolute;top:24px;font-size:10.5px;color:var(--ink-3);transform:translateX(-50%)}
@@ -145,6 +141,7 @@ body.full .legend,body.full .todo,body.full .note{display:none}
     <button class="tab" role="tab" id="t-table" aria-selected="false">Tableau</button>
     <button class="tab" role="tab" id="t-chart" aria-selected="false">Charge</button>
   </nav>
+  <label class="sl" id="slwrap" title="Écart entre deux personnes à égalité" hidden>Espacement <input type="range" min="0" max="60" step="1" id="h-sep"> <span id="sepv"></span></label>
   <a class="btn" href="./"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>Répartition</a>
 </header>
 
@@ -153,14 +150,6 @@ body.full .legend,body.full .todo,body.full .note{display:none}
   <div class="card" id="gantt"><div class="grid" id="g"></div></div>
   <div class="card" id="table" hidden></div>
   <div id="chart" hidden>
-    <div class="cbar">
-      <span>Heures par semaine :</span>
-      <label>par projet <input type="number" min="0" max="40" step="1" id="h-proj"> h</label>
-      <label>activités de pôle <input type="number" min="0" max="40" step="1" id="h-pole"> h</label>
-      <label>cours et conférences PF <input type="number" min="0" max="40" step="1" id="h-cours"> h</label>
-      <span class="hint">Survoler une tête ou une courbe pour voir le détail</span>
-      <label class="sl" title="Écart entre deux personnes à égalité">Espacement <input type="range" min="0" max="60" step="1" id="h-sep"> <span id="sepv"></span></label>
-    </div>
     <div class="xaxis" id="xaxis"></div>
     <div class="plot" id="plot"></div>
   </div>
@@ -328,6 +317,7 @@ function view(v){
     document.getElementById('t-' + k).setAttribute('aria-selected', k === v);
   }
   document.body.classList.toggle('full', v === 'chart');
+  document.getElementById('slwrap').hidden = v !== 'chart';
   hide(); hidePop();
   if (v === 'chart') { needScroll = true; renderChart(); }
   try { localStorage.setItem('pf-gantt-vue', v); } catch (e) {}
@@ -352,18 +342,7 @@ const PERSO_PROJET = {
   victor: {pmwcy79zoi98u1:1},
   karl:   {pmwcy79zoi98u1:1}
 };   // heures de pôle en plus (coordination : 5 + 5 = 10 h)
-const HKEY = 'pf-gantt-heures';
-let HRS = {proj:5, pole:5, cours:5};
-try { HRS = {...HRS, ...JSON.parse(localStorage.getItem(HKEY) || '{}')}; } catch (e) {}
-for (const k of ['proj', 'pole', 'cours']) {
-  const el = document.getElementById('h-' + k);
-  el.value = HRS[k];
-  el.addEventListener('input', () => {
-    const v = Math.max(0, Math.min(40, +el.value || 0)); HRS[k] = v;
-    try { localStorage.setItem(HKEY, JSON.stringify(HRS)); } catch (e) {}
-    renderChart();
-  });
-}
+const HRS = {proj:5, pole:5, cours:5};   // heures par semaine : projet, activités de pôle, cours et conférences PF
 
 const monday = t => { const x = new Date(t); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return x; };
 function weekList(){
